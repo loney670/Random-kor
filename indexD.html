@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Розыгрыши</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#fff;--fg:#0b0b0c;--card:#f3f3f4;--line:#e2e2e4;--mut:#76767c;--acc:#0b0b0c;--onacc:#fff;--ok:#1f9d55;--bad:#d64545;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[data-theme=bw]{--bg:#0b0b0c;--fg:#fff;--card:#18181a;--line:#2a2a2d;--mut:#8d8d93;--acc:#fff;--onacc:#0b0b0c}
+[data-theme=wb]{--bg:#fff;--fg:#0b0b0c;--card:#f3f3f4;--line:#e2e2e4;--mut:#76767c;--acc:#0b0b0c;--onacc:#fff}
+[data-theme=sky]{--bg:#f6fbff;--fg:#0c2233;--card:#e6f3fd;--line:#cfe5f5;--mut:#5f7f96;--acc:#2f9be8;--onacc:#fff}
+[data-theme=amber]{--bg:#1c120d;--fg:#fbeee3;--card:#2a1c14;--line:#3d2a1f;--mut:#a58b78;--acc:#ff8a2b;--onacc:#1c120d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,"SF Pro Text",Inter,Roboto,"Segoe UI",sans-serif}
+body{min-height:100vh;min-height:100dvh;padding-bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+/* Reserve a guaranteed scroll area below the final profile card so the fixed navigation never covers it. */
+#app{min-height:100%;padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));scroll-margin-bottom:calc(112px + env(safe-area-inset-bottom,0px));}
+.wrap{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px;letter-spacing:-.02em}
+h2{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:600 15px inherit;font-family:inherit;background:var(--acc);color:var(--onacc);cursor:pointer;transition:transform .12s,opacity .2s}
+.btn:active{transform:scale(.97)}.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.45}
+input,textarea,select{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;margin-bottom:8px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:84px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fit{flex:none}
+.mut{color:var(--mut);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px}
+.pill{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--acc);color:var(--onacc);font-size:12px;font-weight:600}
+img.pic{width:100%;height:auto;max-height:340px;object-fit:contain;border-radius:14px;margin-bottom:10px;display:block;background:var(--bg)}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(32px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:480px;display:flex;gap:2px;padding:6px;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:32px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:5}
+.tabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--fg);font:600 12px inherit;font-family:inherit;padding:9px 2px 7px;border-radius:26px;cursor:pointer;transition:background .2s,color .2s,transform .12s}
+.tabs button:active{transform:scale(.94)}
+.tabs button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.tabs button .av{width:26px;height:26px;border-radius:50%;object-fit:cover;display:block}
+.tabs button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:10;animation:f .2s}
+.sheet.show{display:flex}
+.sheet>div{background:var(--bg);width:100%;max-width:520px;margin:0 auto;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto;animation:u .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes u{from{transform:translateY(40px);opacity:0}}@keyframes f{from{opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.cell{aspect-ratio:1;border-radius:16px;background:var(--card);border:2px solid var(--line);font-size:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;user-select:none}
+.cell.sel{border-color:var(--acc);transform:scale(.94)}
+.task{display:flex;gap:10px;align-items:center}.task .t{flex:1;min-width:0;word-break:break-word}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.themes{display:flex;gap:8px;margin-top:6px}.dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.upl{display:flex;align-items:center;justify-content:center;border:1px dashed var(--mut);border-radius:12px;padding:13px;margin-bottom:8px;cursor:pointer;color:var(--mut);font-weight:600;transition:.15s}.upl:active{transform:scale(.98)}.upl input{display:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chip{padding:9px 13px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:600 13px inherit;font-family:inherit;cursor:pointer;transition:.15s}.chip.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;transition:.25s;z-index:30;max-width:88%;text-align:center;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite;vertical-align:middle}@keyframes r{to{transform:rotate(360deg)}}
+.win{font-size:26px;font-weight:700;text-align:center;padding:34px 8px;background:var(--card);border:1px solid var(--line);border-radius:18px;margin:14px 0;min-height:100px;display:flex;align-items:center;justify-content:center;transition:transform .35s,color .35s;word-break:break-word}.win.fin{color:var(--acc);transform:scale(1.07)}
+.sheet.center{align-items:center}.sheet.center>div{border-radius:24px;margin:0 16px;width:calc(100% - 32px);max-width:420px}
+.linkbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;word-break:break-all;font-size:13px;margin:10px 0}
+.hide{display:none!important}.profile-head{text-align:center;padding:18px 12px 22px}.profile-avatar{width:104px;height:104px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 12px;border:1px solid var(--line);background:var(--card)}.profile-placeholder{display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;color:var(--mut)}.profile-name{font-size:21px;font-weight:750}.profile-user{font-size:14px;color:var(--mut);margin-top:3px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="tabs" id="tabs"></nav>
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+
+<script>
+/* ===== НАСТРОЙКА ===== */
+var CFG={SB_URL:'https://fnwkpkytfclgybtpcvmg.supabase.co',SB_KEY:'sb_publishable_bgQaYznjoCy95JaCdKMQhw_CNgb24-G',BOT:'RandommAppBot',OWNER:'HE_KOR',APP_NAME:'GIVEAWAY'};
+function cfgOk(){return CFG.SB_URL.indexOf('YOUR-PROJECT')<0&&CFG.SB_KEY.indexOf('YOUR-ANON')<0}
+/* ===== ХРАНИЛИЩЕ ===== */
+var tg=(window.Telegram&&Telegram.WebApp)||null;
+if(tg){try{tg.ready();tg.expand()}catch(e){}}
+var user=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{id:0,username:'',first_name:'Гость'};
+var me=Object.assign({},user,{role:'user'}),serverReady=false,serverError='';
+var KEY='gw_v1';
+var S={opened:{},admins:[],recs:[],recommendations:[],adminGiveaways:[],giveaways:{},stats:{part:0,wins:0},joined:{},done:{},theme:null,captcha:false};
+try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function api(path,body){
+  if(!cfgOk())return Promise.reject(new Error('Не настроен Supabase'));
+  if(!tg||!tg.initData)return Promise.reject(new Error('Откройте Mini App через Telegram'));
+  var q=new URLSearchParams(tg.initData),h=q.get('hash');q.delete('hash');
+  var dcs=Array.from(q.entries()).sort(function(x,y){return x[0]<y[0]?-1:1}).map(function(e){return e[0]+'='+e[1]}).join('\n');
+  return fetch(CFG.SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/api',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.SB_KEY},body:JSON.stringify({p_path:path,p_dcs:dcs,p_hash:h,p_body:body||{}})})
+    .then(function(r){return r.json().catch(function(){return null}).then(function(d){if(!r.ok)throw new Error((d&&(d.message||d.error))||('Ошибка сервера '+r.status));return d||{}})});
+}
+function requireBackend(){if(!cfgOk())return false;if(!tg||!tg.initData){toast('Откройте Mini App через Telegram');return false}return true}
+function refreshIdentity(){if(!requireBackend())return Promise.resolve();return api('/me',{}).then(function(r){me=Object.assign(me,r.user||{});isOwner=!!r.isOwner;isAdmin=isOwner||!!r.isAdmin;serverReady=true;if(!me.photo_url&&user.photo_url)me.photo_url=user.photo_url;if(me.lang&&!S.lang){S.lang=me.lang;save()}if(r.stats)S.stats=r.stats;if(r.admins)S.admins=r.admins.map(function(x){return typeof x==='string'?x:x.username})}).catch(function(e){serverError=e.message;isOwner=false;isAdmin=false})}
+
+/* ===== ЯЗЫКИ: RU / UK / EN ===== */
+var LANGS=[['ru','Русский','🇷🇺'],['uk','Українська','🇺🇦'],['en','English','🇬🇧']];
+var ROWS=[('Главная', 'Головна', 'Home'), ('Создать', 'Створити', 'Create'), ('Реком.', 'Рекомен.', 'Picks'), ('Админ', 'Адмін', 'Admin'), ('Профиль', 'Профіль', 'Profile'), ('Розыгрыши', 'Розіграші', 'Giveaways'), ('Откройте розыгрыш по ссылке из поста. Или создайте свой во вкладке «Создать».', 'Відкрийте розіграш за посиланням із допису. Або створіть свій у вкладці «Створити».', 'Open a giveaway from a post link, or create your own in the “Create” tab.'), ('Откройте розыгрыш по ссылке из поста.', 'Відкрийте розіграш за посиланням із допису.', 'Open a giveaway from a post link.'), ('Победитель', 'Переможець', 'Winner'), ('Вы участвуете', 'Ви берете участь', 'You are in'), ('Участвовать', 'Брати участь', 'Join'), ('Задания и шанс', 'Завдання та шанс', 'Tasks & chance'), ('Ваш шанс', 'Ваш шанс', 'Your chance'), ('из', 'з', 'of'), ('Проверка', 'Перевірка', 'Verification'), ('Выберите все треугольники ▲', 'Виберіть усі трикутники ▲', 'Select all triangles ▲'), ('Подтвердить', 'Підтвердити', 'Confirm'), ('Задания', 'Завдання', 'Tasks'), ('Проверить', 'Перевірити', 'Check'), ('Открыть', 'Відкрити', 'Open'), ('Готово', 'Готово', 'Done'), ('Дополнительных заданий нет', 'Додаткових завдань немає', 'No extra tasks'), ('Подписаться на канал', 'Підписатися на канал', 'Subscribe to channel'), ('Вступить в чат', 'Вступити в чат', 'Join chat'), ('Забустить канал', 'Забустити канал', 'Boost channel'), ('участий', 'участей', 'entries'), ('побед', 'перемог', 'wins'), ('активных', 'активних', 'active'), ('Сейчас участвую', 'Зараз беру участь', 'Joined now'), ('Мои победы', 'Мої перемоги', 'My wins'), ('Завершённые', 'Завершені', 'Finished'), ('Оформление', 'Оформлення', 'Appearance'), ('Палитра', 'Палітра', 'Palette'), ('Язык', 'Мова', 'Language'), ('Вы пока не участвуете в активных розыгрышах', 'Ви поки не берете участь в активних розіграшах', 'You are not in any active giveaways yet'), ('Побед пока нет', 'Перемог поки немає', 'No wins yet'), ('Завершённых участий пока нет', 'Завершених участей поки немає', 'No finished entries yet'), ('Пользователь', 'Користувач', 'User'), ('username не указан', 'username не вказано', 'no username'), ('Активен', 'Активний', 'Active'), ('Победа', 'Перемога', 'Won'), ('Завершён', 'Завершено', 'Finished'), ('Рекомендации', 'Рекомендації', 'Picks'), ('Подборка розыгрышей, в которых можно участвовать прямо сейчас.', 'Добірка розіграшів, у яких можна брати участь просто зараз.', 'Giveaways you can join right now.'), ('Сейчас нет активных рекомендованных розыгрышей.', 'Зараз немає активних рекомендованих розіграшів.', 'No active recommended giveaways right now.'), ('Канал проведения', 'Канал проведення', 'Host channel'), ('Открыть канал', 'Відкрити канал', 'Open channel'), ('Условия участия', 'Умови участі', 'Requirements'), ('Создать розыгрыш', 'Створити розіграш', 'Create giveaway'), ('Фото', 'Фото', 'Photo'), ('Условия', 'Умови', 'Conditions'), ('Опубликовать', 'Опублікувати', 'Publish'), ('Отправить в чат с ботом', 'Надіслати в чат з ботом', 'Send to bot chat'), ('Добавить условие', 'Додати умову', 'Add condition'), ('Выбрать фото', 'Вибрати фото', 'Choose photo'), ('Заменить фото', 'Замінити фото', 'Replace photo'), ('Убрать фото', 'Прибрати фото', 'Remove photo'), ('Название', 'Назва', 'Title'), ('Текст розыгрыша', 'Текст розіграшу', 'Giveaway text'), ('Канал публикации (@channel)', 'Канал публікації (@channel)', 'Publishing channel (@channel)'), ('Текст кнопки участия', 'Текст кнопки участі', 'Join button text'), ('Ссылка или @username', 'Посилання або @username', 'Link or @username'), ('Прибавка к шансу, %', 'Приріст до шансу, %', 'Chance boost, %'), ('Отмена', 'Скасувати', 'Cancel'), ('Обновить', 'Оновити', 'Refresh'), ('Скопировано', 'Скопійовано', 'Copied'), ('Проверка пройдена', 'Перевірку пройдено', 'Verified'), ('Не получилось, попробуйте ещё раз', 'Не вийшло, спробуйте ще раз', 'Failed, try again'), ('Задание выполнено', 'Завдання виконано', 'Task completed'), ('Задание не выполнено', 'Завдання не виконано', 'Task not completed'), ('Розыгрыш создан', 'Розіграш створено', 'Giveaway created'), ('Настройте Supabase', 'Налаштуйте Supabase', 'Set up Supabase'), ('Не настроен Supabase', 'Supabase не налаштовано', 'Supabase is not configured'), ('Откройте Mini App через Telegram', 'Відкрийте Mini App через Telegram', 'Open the Mini App via Telegram'), ('Укажите ссылку', 'Вкажіть посилання', 'Enter a link'), ('Добавьте текст розыгрыша', 'Додайте текст розіграшу', 'Add giveaway text'), ('Укажите канал публикации', 'Вкажіть канал публікації', 'Enter a publishing channel'), ('Язык изменён', 'Мову змінено', 'Language changed')];
+var I18N={uk:{},en:{}};ROWS.forEach(function(r){I18N.uk[r[0]]=r[1];I18N.en[r[0]]=r[2]});
+var EXTRA={"Удалить розыгрыш?": ["Видалити розіграш?", "Delete giveaway?"], "Участники и результаты будут удалены.": ["Учасники та результати буде видалено.", "Participants and results will be deleted."], "Удалить": ["Видалити", "Delete"], "Удалено": ["Видалено", "Deleted"], "Да": ["Так", "Yes"], "Ссылка на розыгрыш": ["Посилання на розіграш", "Giveaway link"], "Копировать": ["Копіювати", "Copy"], "Не удалось скопировать": ["Не вдалося скопіювати", "Could not copy"], "Пока нет участников": ["Поки немає учасників", "No participants yet"], "Выбор победителя": ["Вибір переможця", "Pick a winner"], "Участников: ": ["Учасників: ", "Participants: "], "Шанс зависит от выполненных заданий.": ["Шанс залежить від виконаних завдань.", "Chance depends on completed tasks."], "Определить победителя": ["Визначити переможця", "Pick winner"], "Готово": ["Готово", "Done"], "Процент от 1 до 100": ["Відсоток від 1 до 100", "Percent from 1 to 100"], "Сервер не вернул ID розыгрыша": ["Сервер не повернув ID розіграшу", "Server returned no giveaway ID"], "Условие": ["Умова", "Condition"], "Задание": ["Завдання", "Task"], "Розыгрыш": ["Розіграш", "Giveaway"], "Вы": ["Ви", "You"], "Канал не указан": ["Канал не вказано", "No channel specified"], "В подборке до: ": ["У добірці до: ", "In the picks until: "], "Убрать из рекомендаций": ["Прибрати з рекомендацій", "Remove from picks"], "Управление рекомендациями": ["Керування рекомендаціями", "Manage picks"], "Все участия проходят в исходных розыгрышах. Ваши задания и шансы сохраняются.": ["Усі участі відбуваються у вихідних розіграшах. Ваші завдання та шанси зберігаються.", "All entries happen in the original giveaways. Your tasks and chances are kept."], "Укажите срок размещения": ["Вкажіть термін розміщення", "Set a display period"], "Добавлено в рекомендации": ["Додано до рекомендацій", "Added to picks"], "Убрать из рекомендаций?": ["Прибрати з рекомендацій?", "Remove from picks?"], "Сам розыгрыш и его участники останутся без изменений.": ["Сам розіграш і його учасники залишаться без змін.", "The giveaway and its participants stay unchanged."], "Убрать": ["Прибрати", "Remove"], "Убрано из рекомендаций": ["Прибрано з рекомендацій", "Removed from picks"], "Админ-панель": ["Адмін-панель", "Admin panel"], "Нет доступа.": ["Немає доступу.", "No access."], "Панель владельца": ["Панель власника", "Owner panel"], "пользователей": ["користувачів", "users"], "Рекомендации · добавить розыгрыш": ["Рекомендації · додати розіграш", "Picks · add giveaway"], "Выбери уже запущенный розыгрыш. Он появится в рекомендациях без копирования: участники и задания останутся общими.": ["Обери вже запущений розіграш. Він з’явиться в рекомендаціях без копіювання: учасники та завдання залишаться спільними.", "Pick a running giveaway. It appears in picks without copying: participants and tasks stay shared."], " · участников: ": [" · учасників: ", " · participants: "], "Уже в рекомендациях": ["Вже в рекомендаціях", "Already in picks"], "Добавить": ["Додати", "Add"], "Добавить на срок": ["Додати на термін", "Add for a period"], "Дни": ["Дні", "Days"], "Часы": ["Години", "Hours"], "Минуты": ["Хвилини", "Minutes"], "Нет активных розыгрышей для добавления.": ["Немає активних розіграшів для додавання.", "No active giveaways to add."], "Сейчас в рекомендациях": ["Зараз у рекомендаціях", "Now in picks"], "До ": ["До ", "Until "], "не ограничено": ["необмежено", "unlimited"], "Убрать сейчас": ["Прибрати зараз", "Remove now"], "Пока ничего не размещено.": ["Поки нічого не розміщено.", "Nothing is placed yet."], "Все розыгрыши": ["Усі розіграші", "All giveaways"], "Итоги": ["Підсумки", "Results"], "Итоги: ": ["Підсумки: ", "Results: "], "Завершить": ["Завершити", "End"], "Нет данных.": ["Немає даних.", "No data."], "Администраторы": ["Адміністратори", "Admins"], "Определить победителя?": ["Визначити переможця?", "Pick a winner?"], "Результат сохранит сервер и опубликует бот.": ["Результат збереже сервер, а бот опублікує його.", "The server saves the result and the bot publishes it."], "Определить": ["Визначити", "Pick"], "Победитель выбран": ["Переможця обрано", "Winner picked"], "Завершить розыгрыш?": ["Завершити розіграш?", "End giveaway?"], "Сервер закроет приём участников и запустит публикацию итогов.": ["Сервер закриє прийом учасників і запустить публікацію підсумків.", "The server closes entries and starts publishing results."], "Розыгрыш завершён": ["Розіграш завершено", "Giveaway ended"], "Введите @username": ["Введіть @username", "Enter @username"], "Администратор добавлен": ["Адміністратора додано", "Admin added"], "Удалить администратора?": ["Видалити адміністратора?", "Remove admin?"], "потеряет доступ к панели.": ["втратить доступ до панелі.", "will lose access to the panel."], "Администратор удалён": ["Адміністратора видалено", "Admin removed"], "Или создайте свой во вкладке «Создать».": ["Або створіть свій у вкладці «Створити».", "Or create your own in the “Create” tab."]};Object.keys(EXTRA).forEach(function(k){I18N.uk[k]=I18N.uk[k]||EXTRA[k][0];I18N.en[k]=I18N.en[k]||EXTRA[k][1]});
+function lang(){if(S.lang)return S.lang;var c=(me&&me.language_code)||'';return c==='ru'?'ru':c==='uk'?'uk':c?'en':'ru'}
+function LOC(){return {ru:'ru-RU',uk:'uk-UA',en:'en-US'}[lang()]}
+function tr(s){var l=lang();return l==='ru'?s:((I18N[l]||{})[s]||s)}
+function trDom(root){var l=lang();if(l==='ru'||!root)return;var D=I18N[l]||{},w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,a=[];while((n=w.nextNode()))a.push(n);var keys=Object.keys(D).filter(function(x){return x.length>=12}).sort(function(x,y){return y.length-x.length});a.forEach(function(n){var v=n.nodeValue,k=v.trim();if(!k)return;if(D[k]){n.nodeValue=v.replace(k,D[k]);return}if(/^Ваш шанс: /.test(k)){n.nodeValue=k.replace('Ваш шанс',D['Ваш шанс']).replace(' из ',' '+D['из']+' ');return}var out=v;keys.forEach(function(x){if(out.indexOf(x)>=0)out=out.split(x).join(D[x])});if(out!==v)n.nodeValue=out});root.querySelectorAll('[placeholder]').forEach(function(e){var p=D[e.getAttribute('placeholder')];if(p)e.setAttribute('placeholder',p)})}
+function setLang(l){S.lang=l;save();if(serverReady)api('/lang',{lang:l}).catch(function(){});render();toast('Язык изменён')}
+/* ===== ПАРАМЕТРЫ ===== */
+var Q=new URLSearchParams(location.search);
+var MODE=Q.get('mode')==='post'?'post':'bot';       // post — только участие; bot — полный режим
+var GID=Q.get('id')||Q.get('startapp')||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'';
+var uname=(user.username||'').toLowerCase();
+var isOwner=(uname===String(CFG.OWNER).toLowerCase());
+var isAdmin=false;
+var view=MODE==='post'?'home':'home';
+function newDraft(){return{title:'',text:'',btn:'Участвовать',channel:'',photo:'',tasks:[],ttype:'channel'}}
+var draft=newDraft();
+
+/* ===== ТЕМЫ ===== */
+var THEMES=[['bw','#0b0b0c'],['wb','#ffffff'],['sky','#2f9be8'],['amber','#ff8a2b']];
+function applyTheme(){var t=S.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'bw':'wb');document.documentElement.setAttribute('data-theme',t)}
+function themeDots(){return '<div class="themes">'+THEMES.map(function(t){return '<div class="dot" style="background:'+t[1]+'" onclick="setTheme(\''+t[0]+'\')"></div>'}).join('')+'</div>'}
+function setTheme(t){S.theme=t;save();applyTheme()}
+
+/* ===== УТИЛИТЫ ===== */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var toastTm;
+function toast(m){var t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t)}t.textContent=tr(m);t.classList.add('show');clearTimeout(toastTm);toastTm=setTimeout(function(){t.classList.remove('show')},2200)}
+var askCb=null;
+function ask(title,text,okLabel,cb){askCb=cb;openSheet('<h1 style="font-size:19px;margin-top:0">'+esc(title)+'</h1><div class="mut" style="margin-bottom:16px">'+esc(text)+'</div><div class="row"><button class="btn ghost" onclick="closeSheet()">Отмена</button><button class="btn" onclick="closeSheet();askCb&&askCb()">'+esc(okLabel||'Да')+'</button></div>',true)}
+function copy(t){function ok(){toast('Скопировано')}function fb(){var e=document.createElement('textarea');e.value=t;e.style.cssText='position:fixed;opacity:0';document.body.appendChild(e);e.select();try{document.execCommand('copy');ok()}catch(x){toast('Не удалось скопировать')}e.remove()}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()}
+function fixLink(u){u=String(u||'').trim();if(/^@/.test(u))return 'https://t.me/'+u.slice(1);if(/^(t\.me|telegram\.me)\//.test(u))return 'https://'+u;if(!/^https?:\/\//.test(u))return 'https://t.me/'+u;return u}
+function myId(){return String(user.id||'local')}
+function myName(){return user.username?'@'+user.username:(user.first_name||'Вы')}
+function openSheet(h,c){$('sheetBody').innerHTML=h;$('sheet').classList.toggle('center',!!c);$('sheet').classList.add('show');trDom($('sheetBody'))}
+function closeSheet(){$('sheet').classList.remove('show')}
+$('sheet').addEventListener('click',function(e){if(e.target===this)closeSheet()});
+function giveaway(){return S.giveaways[GID]||null}
+function chance(g){if(!g)return 0;var base=1,sum=base;(g.tasks||[]).forEach(function(t,i){if(S.done[GID+':'+i])sum+=Number(t.pct)||0});return sum}
+function maxChance(g){return 1+(g.tasks||[]).reduce(function(a,t){return a+(Number(t.pct)||0)},0)}
+function loadGiveaway(){
+  if(!GID)return Promise.resolve();
+  return api('/giveaways/get',{id:GID}).then(function(r){if(r&&r.giveaway){S.giveaways[GID]=r.giveaway;if(r.joined)S.joined[GID]=1;if(r.done)Object.keys(r.done).forEach(function(k){S.done[GID+':'+k]=r.done[k]});if(r.stats)S.stats=r.stats;save()}});
+}
+function loadRecommendations(){
+  return api('/recommendations/list',{}).then(function(r){S.recommendations=Array.isArray(r.recommendations)?r.recommendations:[];save();if(view==='recs')render()}).catch(function(e){console.warn('Recommendations:',e.message);S.recommendations=[]});
+}
+function recommendationEnd(r){return r.endsAt||r.expiresAt||r.expires_at||null}
+function recommendationActive(r){var e=recommendationEnd(r);return !e||new Date(e).getTime()>Date.now()}
+function openRecommended(id){GID=String(id);closeSheet();if(requireBackend())loadGiveaway().then(function(){go('home')}).catch(function(e){toast(e.message)});else go('home')}
+
+/* ===== ВКЛАДКИ ===== */
+var IC={
+ home:'<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/></svg>',
+ create:'<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2.5"/><path d="M12 9v11M4 13h16"/><path d="M12 9c-1-3.5-5-3.6-5-1.3C7 9 9.5 9 12 9Zm0 0c1-3.5 5-3.6 5-1.3C17 9 14.5 9 12 9Z"/></svg>',
+ recs:'<svg viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8 6.9 19.5l1-5.7-4.1-4 5.7-.8Z"/></svg>',
+ admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>',
+ profile:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.3 18.2c1.3-2.2 3.4-3.2 5.7-3.2s4.4 1 5.7 3.2"/></svg>'
+};
+function tabs(){
+  var t=[['home','Главная',IC.home]];
+  if(MODE==='bot')t.push(['create','Создать',IC.create]);
+  t.push(['recs','Реком.',IC.recs]);
+  if(isAdmin)t.push(['admin','Админ',IC.admin]);
+  if(MODE==='bot'){
+    var ph=me.photo_url?'<img class="av" src="'+esc(me.photo_url)+'" alt="" onerror="this.outerHTML=IC.profile">':IC.profile;
+    t.push(['profile','Профиль',ph]);
+  }
+  $('tabs').innerHTML=t.map(function(x){return '<button class="'+(view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[2]+'<span>'+x[1]+'</span></button>'}).join('');
+}
+function go(v){view=v;render();if(v==='recs'&&serverReady)loadRecommendations();if(v==='admin'&&serverReady&&isAdmin)loadAdmin()}
+function render(){
+  isAdmin=isOwner||(!!uname&&S.admins.indexOf(uname)>-1);applyTheme();tabs();
+  var f={home:vHome,profile:vProfile,create:vCreate,recs:vRecs,admin:vAdmin}[view];
+  $('app').innerHTML=f();trDom($('app'));trDom($('tabs'));document.documentElement.lang=lang();
+  window.scrollTo(0,0);
+}
+
+/* ===== ГЛАВНАЯ ===== */
+function vHome(){
+  var g=giveaway();
+  if(!g)return '<h1>Розыгрыши</h1><div class="card mut">Откройте розыгрыш по ссылке из поста.'+(MODE==='bot'?' Или создайте свой во вкладке «Создать».':'')+'</div>';
+  var joined=S.joined[GID],ended=!!g.winner;
+  return '<h1>'+esc(g.title||'Розыгрыш')+'</h1><div class="card">'
+    +(g.photo?'<img class="pic" src="'+esc(g.photo)+'" alt="">':'')
+    +'<div style="white-space:pre-wrap">'+esc(g.text)+'</div></div>'
+    +(ended?'<div class="card"><div class="mut">Победитель</div><div style="font-size:20px;font-weight:700;margin-top:4px">'+esc(g.winner.name)+'</div></div>'
+      :joined?'<div class="card"><b class="ok">Вы участвуете</b><div class="mut">Ваш шанс: '+chance(g)+' из '+maxChance(g)+'</div><div class="bar"><i style="width:'+Math.round(chance(g)/maxChance(g)*100)+'%"></i></div></div>':'')
+    +(ended?'':'<button class="btn" onclick="participate()">'+(joined?'Задания и шанс':esc(g.btn||'Участвовать'))+'</button>');
+}
+function participate(){
+  if(!giveaway())return;
+  if(!S.captcha)return showCaptcha(participate);
+  showTasks();
+}
+/* ===== КАПЧА ===== */
+var capCb=null,capSel=[],capGrid=[];
+function showCaptcha(cb){
+  capCb=cb;capSel=[];
+  var sym=['●','▲','■'],n;
+  do{capGrid=[];for(var i=0;i<9;i++)capGrid.push(sym[Math.floor(Math.random()*3)]);n=capGrid.filter(function(x){return x==='▲'}).length}while(n<2||n>4);
+  openSheet('<h1 style="font-size:19px;margin-top:0">Проверка</h1><div class="mut">Выберите все треугольники ▲</div><div class="grid">'
+    +capGrid.map(function(x,i){return '<div class="cell" id="c'+i+'" onclick="capTap('+i+')">'+x+'</div>'}).join('')
+    +'</div><button class="btn" onclick="capCheck()">Подтвердить</button>');
+}
+function capTap(i){var k=capSel.indexOf(i);if(k>-1)capSel.splice(k,1);else capSel.push(i);$('c'+i).classList.toggle('sel')}
+function capCheck(){
+  var ok=capGrid.every(function(x,i){return (x==='▲')===(capSel.indexOf(i)>-1)});
+  if(ok){S.captcha=true;save();closeSheet();toast('Проверка пройдена');capCb&&capCb()}else{toast('Не получилось, попробуйте ещё раз');showCaptcha(capCb)}
+}
+/* ===== ЗАДАНИЯ ===== */
+var TYPE={channel:'Подписаться на канал',chat:'Вступить в чат',boost:'Забустить канал'};
+function syncPart(){var g=giveaway();if(!g||!S.joined[GID])return;g.parts=g.parts||{};g.parts[myId()]={name:myName(),chance:chance(g)};save()}
+function showTasks(){
+  var g=giveaway(),c=chance(g),m=maxChance(g);
+  var list=(g.tasks||[]).map(function(t,i){
+    var k=GID+':'+i,d=S.done[k];
+    return '<div class="card task"><div class="t"><b>'+esc(TYPE[t.type]||'Задание')+'</b> <span class="pill">+'+esc(t.pct)+'%</span>'
+      +'<div class="mut">'+esc(t.label||t.link)+'</div></div>'
+      +(d?'<span class="ok" style="font-size:20px">✓</span>':'<div style="display:flex;flex-direction:column;gap:6px">'
+        +'<button class="btn sm ghost" onclick="openTask('+i+')">Открыть</button>'
+        +'<button class="btn sm'+(!S.opened[k]?' dim':'')+'" id="chk'+i+'" onclick="checkTask('+i+')">Проверить</button></div>')+'</div>';
+  }).join('');
+  openSheet('<h1 style="font-size:19px;margin-top:0">Задания</h1><div class="mut">Ваш шанс: '+c+' из '+m+'</div><div class="bar" style="margin-bottom:12px"><i style="width:'+Math.round(c/m*100)+'%"></i></div>'
+    +(list||'<div class="card mut">Дополнительных заданий нет</div>')
+    +'<button class="btn" onclick="join()">'+(S.joined[GID]?'Готово':'Участвовать')+'</button>');
+}
+function openLink(u){u=fixLink(u);try{if(tg&&/t\.me/.test(u)&&tg.openTelegramLink)tg.openTelegramLink(u);else window.open(u,'_blank')}catch(e){window.open(u,'_blank')}}
+function openTask(i){var t=giveaway().tasks[i],k=GID+':'+i;S.opened[k]=1;save();openLink(t.link);var b=$('chk'+i);if(b)b.classList.remove('dim')}
+function checkTask(i){
+  var k=GID+':'+i,b=$('chk'+i);
+  if(!requireBackend())return;
+  if(b){b.disabled=true;b.innerHTML='<span class="spin"></span>'}
+  var p=api('/tasks/check',{giveawayId:GID,taskIndex:i});
+  p.then(function(r){
+    if(!r||r.ok===false){toast('Задание не выполнено');showTasks();return}
+    S.done[k]=1;save();syncPart();toast('Задание выполнено');showTasks();render();
+  }).catch(function(e){toast(e.message);showTasks()});
+}
+function join(){
+  if(S.joined[GID]){closeSheet();render();return}
+  if(!requireBackend())return;api('/giveaways/join',{giveawayId:GID}).then(function(r){S.joined[GID]=1;if(r.stats)S.stats=r.stats;save();closeSheet();toast('Вы участвуете');loadGiveaway().then(render)}).catch(function(e){toast(e.message)});
+}
+
+/* ===== ПРОФИЛЬ ===== */
+function vProfile(){
+  var list=Array.isArray(S.myGiveaways)?S.myGiveaways:[];
+  var active=list.filter(function(x){return x.status==='active'||x.status==='pending'});
+  var won=list.filter(function(x){return x.isWinner||x.status==='won'});
+  var finished=list.filter(function(x){return x.status==='finished'||x.status==='completed'});
+  var name=[me.first_name,me.last_name].filter(Boolean).join(' ')||'Пользователь';
+  var avatar=me.photo_url?'<img class="profile-avatar" src="'+esc(me.photo_url)+'" alt="">':'<div class="profile-avatar profile-placeholder">'+esc(name.slice(0,1))+'</div>';
+  function cards(arr,empty){return arr.length?arr.map(function(x){return '<div class="card"><div class="row"><div><b>'+esc(x.title||'Розыгрыш')+'</b><div class="mut">'+esc(x.prize||'')+'</div></div><span class="pill">'+esc(x.statusLabel||x.status||'')+'</span></div>'+(x.endsAt?'<div class="mut">Итоги: '+esc(new Date(x.endsAt).toLocaleString(LOC()))+'</div>':'')+'<button class="btn sm ghost" style="margin-top:8px" onclick="openG(\''+esc(x.id||x.giveawayId)+'\')">Открыть</button></div>'}).join(''):'<div class="card mut">'+empty+'</div>'}
+  return '<h1>Профиль</h1><div class="profile-head">'+avatar+'<div class="profile-name">'+esc(name)+'</div><div class="profile-user">'+(me.username?'@'+esc(me.username):'username не указан')+'</div><div class="mut" style="margin-top:2px">Telegram ID: '+esc(me.id||'—')+'</div></div>'
+    +'<div class="stats"><div class="stat"><b>'+(S.stats.part||0)+'</b><span class="mut">участий</span></div><div class="stat"><b>'+(S.stats.wins||0)+'</b><span class="mut">побед</span></div><div class="stat"><b>'+active.length+'</b><span class="mut">активных</span></div></div>'
+    +'<h2>Сейчас участвую</h2>'+cards(active,'Вы пока не участвуете в активных розыгрышах')
+    +'<h2>Мои победы</h2>'+cards(won,'Побед пока нет')
+    +'<h2>Завершённые</h2>'+cards(finished,'Завершённых участий пока нет')
+    +'<h2>Язык</h2><div class="card"><div class="chips" style="margin:0">'+LANGS.map(function(l){return '<button class="chip'+(lang()===l[0]?' on':'')+'" onclick="setLang(\''+l[0]+'\')">'+l[2]+' '+l[1]+'</button>'}).join('')+'</div></div>'
+    +'<h2>Оформление</h2><div class="card">Палитра'+themeDots()+'</div>';
+}
+function openG(id){GID=id;go('home')}
+function delG(id){ask('Удалить розыгрыш?','Участники и результаты будут удалены.','Удалить',function(){delete S.giveaways[id];if(GID===id)GID='';save();api('/delete',{id:id});render();toast('Удалено')})}
+function shareLink(id){return CFG.BOT?'https://t.me/'+CFG.BOT.replace('@','')+'?startapp='+id:location.origin+location.pathname+'?id='+id}
+function shareSheet(id){
+  openSheet('<h1 style="font-size:19px;margin-top:0">Ссылка на розыгрыш</h1><div class="linkbox" id="lnk">'+esc(shareLink(id))+'</div>'
+    +'<div class="row"><button class="btn ghost" onclick="copy(shareLink(\''+id+'\'))">Копировать</button><button class="btn" onclick="closeSheet();openG(\''+id+'\')">Открыть</button></div>');
+}
+/* ===== ВЫБОР ПОБЕДИТЕЛЯ ===== */
+function drawSheet(id){
+  var g=S.giveaways[id],n=Object.keys(g.parts||{}).length;
+  if(!n)return toast('Пока нет участников');
+  openSheet('<h1 style="font-size:19px;margin-top:0">Выбор победителя</h1><div class="mut">Участников: '+n+'. Шанс зависит от выполненных заданий.</div><div class="win" id="winBox">?</div><button class="btn" id="drawBtn" onclick="runDraw(\''+id+'\')">Определить победителя</button>');
+}
+function runDraw(id){
+  var g=S.giveaways[id],keys=Object.keys(g.parts),box=$('winBox'),btn=$('drawBtn');btn.disabled=true;
+  (cfgOk()?api('/admin/giveaways/draw',{giveawayId:id}):Promise.resolve(null)).then(function(r){
+    var win=r&&r.winner;
+    if(!win){var tot=0;keys.forEach(function(k){tot+=g.parts[k].chance});var x=Math.random()*tot,pick=keys[keys.length-1];
+      for(var i=0;i<keys.length;i++){x-=g.parts[keys[i]].chance;if(x<=0){pick=keys[i];break}}
+      win={id:pick,name:g.parts[pick].name}}
+    var n=0,tm=setInterval(function(){
+      box.textContent=g.parts[keys[Math.floor(Math.random()*keys.length)]].name;
+      if(++n>24){clearInterval(tm);box.textContent=win.name;box.classList.add('fin');g.winner=win;if(String(win.id)===myId())S.stats.wins=(S.stats.wins||0)+1;save();
+        btn.outerHTML='<button class="btn" onclick="closeSheet();render()">Готово</button>'}
+    },90);
+  });
+}
+/* ===== СОЗДАНИЕ ===== */
+function vCreate(){
+  return '<h1>Создать розыгрыш</h1>'
+    +'<input id="dT" placeholder="Название" value="'+esc(draft.title)+'">'
+    +'<textarea id="dX" placeholder="Текст розыгрыша">'+esc(draft.text)+'</textarea>'
+    +'<input id="dC" placeholder="Канал публикации (@channel)" value="'+esc(draft.channel)+'">'
+    +'<input id="dB" placeholder="Текст кнопки участия" value="'+esc(draft.btn)+'">'
+    +'<h2>Фото</h2>'+(draft.photo?'<img class="pic" src="'+draft.photo+'" alt="">':'')
+    +'<label class="upl"><span>'+(draft.photo?'Заменить фото':'Выбрать фото')+'</span><input type="file" accept="image/*" onchange="pickPhoto(this)"></label>'
+    +(draft.photo?'<button class="btn ghost sm" style="margin-bottom:8px" onclick="readDraft();draft.photo=\'\';render()">Убрать фото</button>':'')
+    +'<h2>Условия</h2>'+draft.tasks.map(function(t,i){return '<div class="card task"><div class="t"><b>'+esc(TYPE[t.type])+'</b> <span class="pill">+'+esc(t.pct)+'%</span><div class="mut">'+esc(t.link)+'</div></div><button class="btn sm ghost" onclick="delTask('+i+')">✕</button></div>'}).join('')
+    +'<div class="card"><div class="chips" id="chips">'+Object.keys(TYPE).map(function(k){return '<button class="chip'+(draft.ttype===k?' on':'')+'" onclick="setType(\''+k+'\',this)">'+esc(TYPE[k])+'</button>'}).join('')+'</div>'
+    +'<input id="tL" placeholder="Ссылка или @username"><input id="tP" type="number" inputmode="numeric" placeholder="Прибавка к шансу, %">'
+    +'<button class="btn ghost" onclick="addTask()">Добавить условие</button></div>'
+    +'<div class="mut" style="margin-bottom:12px">Условия в посте не показываются. Буст проверяется на канале публикации.</div>'
+    +'<button class="btn" style="margin-bottom:8px" onclick="publish()">Опубликовать</button>'
+    +'<button class="btn ghost" onclick="publish(true)">Отправить в чат с ботом</button>';
+}
+function readDraft(){draft.title=$('dT').value;draft.text=$('dX').value;draft.channel=$('dC').value;draft.btn=$('dB').value||'Участвовать'}
+function setType(k,el){draft.ttype=k;var c=document.querySelectorAll('#chips .chip');for(var i=0;i<c.length;i++)c[i].classList.remove('on');el.classList.add('on')}
+function pickPhoto(el){var f=el.files[0];if(!f)return;readDraft();var r=new FileReader();r.onload=function(){draft.photo=r.result;render()};r.readAsDataURL(f)}
+function addTask(){readDraft();var l=$('tL').value.trim(),p=parseInt($('tP').value,10);if(!l)return toast('Укажите ссылку');if(!(p>0&&p<=100))return toast('Процент от 1 до 100');draft.tasks.push({type:draft.ttype,link:l,label:l,pct:p});render()}
+function delTask(i){readDraft();draft.tasks.splice(i,1);render()}
+function publish(toChat){
+  readDraft();if(!draft.text.trim())return toast('Добавьте текст розыгрыша');if(!draft.channel.trim())return toast('Укажите канал публикации');if(!requireBackend())return;
+  api('/admin/giveaways/create',{toChat:!!toChat,title:draft.title.trim()||'Розыгрыш',text:draft.text,btn:draft.btn,channel:draft.channel,photo:draft.photo,tasks:draft.tasks.slice()})
+  .then(function(r){var id=r.giveaway&&r.giveaway.id;if(!id)throw new Error('Сервер не вернул ID розыгрыша');GID=id;draft=newDraft();return loadGiveaway().then(function(){render();shareSheet(id);toast('Розыгрыш создан')})})
+  .catch(function(e){toast(e.message)});
+}
+/* ===== РЕКОМЕНДАЦИИ: ВИТРИНА АКТИВНЫХ РОЗЫГРЫШЕЙ ===== */
+/* Backend contract: POST /recommendations/list, /admin/recommendations/add {giveawayId,durationSeconds}, /admin/recommendations/remove {recommendationId}. The server must persist expires_at, return only unexpired recommendations joined to their original giveaway, and reject inactive/ended giveaways. */
+function recTasks(g){return (g.tasks||[]).map(function(t){return '<div class="mut">• '+esc(TYPE[t.type]||'Условие')+': '+esc(t.label||t.link||'')+'</div>'}).join('')}
+function vRecs(){
+  var list=(S.recommendations||[]).filter(recommendationActive);
+  return '<h1>Рекомендации</h1><div class="mut" style="margin:-6px 0 12px">Подборка розыгрышей, в которых можно участвовать прямо сейчас.</div>'
+    +(list.length?list.map(function(r){var g=r.giveaway||r;var id=r.giveawayId||r.giveaway_id||g.id;var channel=g.channel||r.channel||'Канал не указан';var expiry=recommendationEnd(r);return '<div class="card">'
+      +(g.photo?'<img class="pic" src="'+esc(g.photo)+'" alt="">':'')
+      +'<div style="font-size:17px;font-weight:750;margin-bottom:5px">'+esc(g.title||'Розыгрыш')+'</div>'
+      +(g.prize?'<div class="pill" style="margin-bottom:8px">'+esc(g.prize)+'</div>':'')
+      +'<div style="white-space:pre-wrap;margin-bottom:10px">'+esc(g.text||g.description||'')+'</div>'
+      +'<div class="card" style="padding:10px;margin:0 0 10px"><b>Канал проведения</b><div class="mut">'+esc(channel)+'</div>'+(g.channelLink?'<button class="btn sm ghost" style="margin-top:7px" onclick="openLink(\''+esc(g.channelLink)+'\')">Открыть канал</button>':'')+'</div>'
+      +(g.tasks&&g.tasks.length?'<b>Условия участия</b>'+recTasks(g):'')
+      +(expiry?'<div class="mut" style="margin:10px 0">В подборке до: '+esc(new Date(expiry).toLocaleString(LOC()))+'</div>':'')
+      +'<button class="btn" style="margin-top:12px" onclick="openRecommended(\''+esc(id)+'\')">Участвовать</button>'
+      +(isAdmin?'<button class="btn ghost" style="margin-top:7px" onclick="removeRecommendation(\''+esc(r.id||id)+'\')">Убрать из рекомендаций</button>':'')+'</div>'}).join(''):'<div class="card mut">Сейчас нет активных рекомендованных розыгрышей.</div>')
+    +(isAdmin?'<button class="btn ghost" onclick="go(\'admin\');loadAdmin()">Управление рекомендациями</button>':'<div class="mut" style="margin-top:16px">Все участия проходят в исходных розыгрышах. Ваши задания и шансы сохраняются.</div>');
+}
+function addRecommendation(id,key){
+  var d=Math.max(0,parseInt(($('recDays_'+key)||{}).value,10)||0),h=Math.max(0,parseInt(($('recHours_'+key)||{}).value,10)||0),m=Math.max(0,parseInt(($('recMinutes_'+key)||{}).value,10)||0);
+  var seconds=d*86400+h*3600+m*60;if(seconds<=0)return toast('Укажите срок размещения');
+  if(!requireBackend())return;
+  api('/admin/recommendations/add',{giveawayId:String(id),durationSeconds:seconds}).then(function(){toast('Добавлено в рекомендации');return Promise.all([loadAdminData(),loadRecommendations()])}).catch(function(e){toast(e.message)});
+}
+function removeRecommendation(id){
+  if(!requireBackend())return;
+  ask('Убрать из рекомендаций?','Сам розыгрыш и его участники останутся без изменений.','Убрать',function(){api('/admin/recommendations/remove',{recommendationId:String(id)}).then(function(){toast('Убрано из рекомендаций');return Promise.all([loadAdminData(),loadRecommendations()])}).catch(function(e){toast(e.message)})});
+}
+/* ===== АДМИНКА (видна только владельцу и админам) ===== */
+function vAdmin(){
+  if(!isAdmin)return '<h1>Админ-панель</h1><div class="card mut">Нет доступа.</div>';
+  var st=S.adminOverview||{},gs=S.adminGiveaways||[],rs=(S.recommendations||[]).filter(recommendationActive),active=gs.filter(function(g){return (g.status||'active')==='active'&&!g.winner&&!g.endedAt});
+  return '<h1>Панель владельца</h1><div class="stats"><div class="stat"><b>'+(st.users||0)+'</b><span class="mut">пользователей</span></div><div class="stat"><b>'+(st.participants||0)+'</b><span class="mut">участий</span></div><div class="stat"><b>'+(st.activeGiveaways||0)+'</b><span class="mut">активных</span></div></div><div class="row" style="margin:12px 0"><button class="btn" onclick="loadAdmin()">Обновить</button><button class="btn ghost" onclick="go(\'create\')">Создать</button></div>'
+  +'<h2>Рекомендации · добавить розыгрыш</h2><div class="card"><div class="mut" style="margin-bottom:10px">Выбери уже запущенный розыгрыш. Он появится в рекомендациях без копирования: участники и задания останутся общими.</div>'
+  +(active.length?active.map(function(g,i){var id=g.id||g.giveawayId;var key='r'+i;var already=rs.some(function(r){return String(r.giveawayId||r.giveaway_id||(r.giveaway&&r.giveaway.id))===String(id)});return '<div style="padding:10px 0;border-top:1px solid var(--line)"><b>'+esc(g.title||'Розыгрыш')+'</b><div class="mut">'+esc(g.channel||'Канал не указан')+' · участников: '+(g.participantCount||0)+'</div>'+(already?'<div class="mut ok" style="margin-top:7px">Уже в рекомендациях</div>':'<div class="row" style="margin-top:8px"><input id="recDays_'+key+'" type="number" min="0" placeholder="Дни" value="0"><input id="recHours_'+key+'" type="number" min="0" placeholder="Часы" value="24"><input id="recMinutes_'+key+'" type="number" min="0" placeholder="Мин" value="0"></div><button class="btn sm" onclick="addRecommendation(\''+esc(id)+'\',\''+key+'\')">Добавить на срок</button>')+'</div>'}).join(''):'<div class="mut">Нет активных розыгрышей для добавления.</div>')+'</div>'
+  +'<h2>Сейчас в рекомендациях</h2>'+(rs.length?rs.map(function(r){var g=r.giveaway||r;var id=r.giveawayId||r.giveaway_id||g.id;return '<div class="card"><b>'+esc(g.title||r.title||'Розыгрыш')+'</b><div class="mut">До '+(recommendationEnd(r)?esc(new Date(recommendationEnd(r)).toLocaleString(LOC())):'не ограничено')+'</div><button class="btn sm ghost" style="margin-top:8px" onclick="removeRecommendation(\''+esc(r.id||id)+'\')">Убрать сейчас</button></div>'}).join(''):'<div class="card mut">Пока ничего не размещено.</div>')
+  +'<h2>Все розыгрыши</h2>'+(gs.length?gs.map(function(g){return '<div class="card"><b>'+esc(g.title)+'</b><div class="mut">'+esc(g.status||'active')+' · участников: '+(g.participantCount||0)+'</div><div class="row" style="margin-top:8px"><button class="btn sm ghost" onclick="openRecommended(\''+esc(g.id)+'\')">Открыть</button><button class="btn sm" onclick="adminDraw(\''+esc(g.id)+'\')">Итоги</button><button class="btn sm ghost" onclick="adminEnd(\''+esc(g.id)+'\')">Завершить</button></div></div>'}).join(''):'<div class="card mut">Нет данных.</div>')
+  +'<h2>Администраторы</h2><div class="card"><div class="row"><input id="aU" placeholder="@username"><button class="btn sm fit" onclick="addAdmin()">Добавить</button></div>'+S.admins.map(function(x){return '<div class="task"><b>@'+esc(x)+'</b><button class="btn sm ghost" onclick="delAdmin(\''+esc(x)+'\')">Удалить</button></div>'}).join('')+'</div>';
+}
+function loadAdminData(){if(!requireBackend())return Promise.resolve();return api('/admin/overview',{}).then(function(r){S.adminOverview=r.stats||{};S.adminGiveaways=r.giveaways||[];S.admins=(r.admins||[]).map(function(x){return typeof x==='string'?x:x.username});return r})}
+function loadAdmin(){if(!requireBackend())return;Promise.all([loadAdminData(),loadRecommendations()]).then(render).catch(function(e){toast(e.message)})}
+function adminDraw(id){if(!requireBackend())return;ask('Определить победителя?','Результат сохранит сервер и опубликует бот.','Определить',function(){api('/admin/giveaways/draw',{giveawayId:id}).then(function(){toast('Победитель выбран');loadAdmin()}).catch(function(e){toast(e.message)})})}
+function adminEnd(id){if(!requireBackend())return;ask('Завершить розыгрыш?','Сервер закроет приём участников и запустит публикацию итогов.','Завершить',function(){api('/admin/giveaways/end',{giveawayId:id}).then(function(){toast('Розыгрыш завершён');loadAdmin()}).catch(function(e){toast(e.message)})})}
+
+function addAdmin(){var v=$('aU').value.trim().replace(/^@/,'').toLowerCase();if(!v)return toast('Введите @username');if(!requireBackend())return;api('/admin/admins/add',{username:v}).then(function(){toast('Администратор добавлен');loadAdmin()}).catch(function(e){toast(e.message)})}
+function delAdmin(a){if(!requireBackend())return;ask('Удалить администратора?','@'+a+' потеряет доступ к панели.','Удалить',function(){api('/admin/admins/remove',{username:a}).then(function(){toast('Администратор удалён');loadAdmin()}).catch(function(e){toast(e.message)})})}
+
+/* ===== СТАРТ ===== */
+applyTheme();refreshIdentity().then(function(){render();if(serverReady){api('/profile/giveaways',{}).then(function(r){S.myGiveaways=r.giveaways||[];if(r.stats)S.stats=r.stats;save();if(view==='profile')render()}).catch(function(e){serverError=e.message});loadRecommendations();if(GID)loadGiveaway().then(render);if(isAdmin)loadAdminData().then(function(){if(view==='admin')render()})}});
+</script>
+</body>
+</html>
